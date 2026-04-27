@@ -262,7 +262,10 @@ Ideal para estudos, pesquisa e aplicações offline de IA.
 
 ## 👨‍💻 Autor
 Andson Andre Ribeiro
+
 https://github.com/andsonandreribeiro09/mcp-climate-agent
+
+
 Projeto desenvolvido para fins acadêmicos e experimentais em Engenharia de Software e Inteligência Artificial.
 
 ---
