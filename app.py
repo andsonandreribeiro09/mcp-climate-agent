@@ -1,84 +1,59 @@
 import streamlit as st
 from client import MCPClient
-import time
 import os
+import json
 
-# Inicializa MCP Client
+# =========================
+# 🤖 MCP CLIENT
+# =========================
 client = MCPClient()
 
-# =========================
-# 🤖 AGENT
-# =========================
 def agent(pergunta: str):
-
-    pergunta_lower = pergunta.lower()
-
-    # 🔢 cálculo por palavras
-    if any(p in pergunta_lower for p in ["calcule", "calcular", "quanto é", "faz a conta"]):
-        expressao = (
-            pergunta_lower
-            .replace("calcule", "")
-            .replace("calcular", "")
-            .replace("quanto é", "")
-            .replace("faz a conta", "")
-            .strip()
-        )
-
-        return client.call_tool("calcular", expressao)
-
-    # 🔢 cálculo direto
-    elif any(op in pergunta_lower for op in ["+", "-", "*", "/"]):
-        return client.call_tool("calcular", pergunta_lower)
-
-    # 📄 leitura de arquivo
-    elif any(p in pergunta_lower for p in ["leia", "abra", "mostre o arquivo"]):
-        palavras = pergunta_lower.split()
-
-        for palavra in palavras:
-            if ".txt" in palavra:
-                return client.call_tool("ler_arquivo", palavra)
-
-        return "Não encontrei o nome do arquivo."
-
-    # 🧠 MCP info
-    elif "mcp" in pergunta_lower:
-        return client.call_tool("ler_arquivo", "dados.txt")
-
-    else:
-        return (
-            "Posso te ajudar com:\n"
-            "- Cálculos\n"
-            "- Leitura de arquivos\n"
-            "- Explicações sobre MCP"
-        )
+    return client.run(pergunta)
 
 
 # =========================
-# 🎨 UI
+# 🎨 UI CONFIG
 # =========================
-st.set_page_config(page_title="MCP Agent", layout="centered")
+st.set_page_config(page_title="Agente Climático MCP", layout="centered")
 
-st.title("🤖 MCP Agent Inteligente")
-st.write("Sistema com Agent + MCP + FastAPI")
+st.title("🌍 Agente Climático MCP")
+st.write("Arquitetura: User → LLM Local (Ollama) → MCP → Tools")
 
-st.sidebar.title("⚙️ Sobre")
-st.sidebar.info("Fluxo: User → Agent → MCP → Tools")
+st.sidebar.title("⚙️ Sistema")
+st.sidebar.info("""
+- Modelo: phi3 / tinyllama (quantizado)
+- Backend: Ollama
+- MCP Server: FastAPI
+- Tools: cálculo, arquivos, voz, vídeo
+""")
 
-def limpar_markdown(texto: str):
-    return (
-        texto
-        .replace("👉", "\n👉")
-        .replace("🔄", "\n🔄")
-        .replace("🧠", "\n🧠")
-        .replace("🔌", "\n🔌")
-    )
 # =========================
-# 💬 CHAT
+# 💬 CHAT STATE
 # =========================
 if "chat" not in st.session_state:
     st.session_state.chat = []
 
-user_input = st.chat_input("Digite sua mensagem...")
+# =========================
+# 🧼 FORMATADOR
+# =========================
+def formatar_resposta(resp):
+
+    if isinstance(resp, dict):
+        if "result" in resp:
+            return f"🧠 Resultado:\n{resp['result']}"
+        if "status" in resp:
+            return f"⚠️ {resp['status']}\n{resp}"
+    
+    try:
+        return json.dumps(resp, indent=2, ensure_ascii=False)
+    except:
+        return str(resp)
+
+# =========================
+# 📩 INPUT
+# =========================
+user_input = st.chat_input("Pergunte sobre mudanças climáticas...")
 
 if user_input:
     resposta = agent(user_input)
@@ -86,29 +61,15 @@ if user_input:
     st.session_state.chat.append(("user", user_input))
     st.session_state.chat.append(("assistant", resposta))
 
-
+# =========================
+# 💬 CHAT RENDER
+# =========================
 for role, msg in st.session_state.chat:
     with st.chat_message(role):
-         st.markdown(limpar_markdown(msg))
 
+        if role == "assistant":
+            st.markdown(formatar_resposta(msg))
+        else:
+            st.markdown(msg)
 
-# =========================
-# 🎬 VÍDEO (SUBSTITUI PPT)
-# =========================
-st.markdown("---")
-st.markdown("## 🎬 Apresentação em Vídeo (MCP)")
-
-arquivo_video = st.text_input(
-    "Caminho do vídeo:",
-    "apresentacao.mp4",
-    label_visibility="collapsed"
-)
-
-if st.button("▶️ Abrir vídeo"):
-
-    if not os.path.exists(arquivo_video):
-        st.error("Arquivo não encontrado")
-    else:
-        st.video(arquivo_video)  # 🔥 AQUI É O FIX REAL
-        #st.success("Vídeo carregado na interface!")
 #  python -m streamlit run app.py
